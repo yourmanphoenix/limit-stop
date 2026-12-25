@@ -1,0 +1,12 @@
+{
+  "name": "limit-stop",
+  "version": "0.8.0",
+  "description": "Off by default. In projects where you switch it on, tells Claude to save its work and stop at half of the 5-hour usage limit, or once the day's seventh of the weekly limit is used. /limit-stop on and /limit-stop off switch it.",
+  "author": {
+    "name": "Phoenix",
+    "email": "yourmanphoenix@gmail.com"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/yourmanphoenix/limit-stop",
+  "homepage": "https://github.com/yourmanphoenix/limit-stop"
+}

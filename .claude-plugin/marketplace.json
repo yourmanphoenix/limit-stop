@@ -1,0 +1,15 @@
+{
+  "name": "limit-stop",
+  "description": "Usage limit stop for Claude Code, by Phoenix.",
+  "owner": {
+    "name": "Phoenix",
+    "email": "yourmanphoenix@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "limit-stop",
+      "source": "./",
+      "description": "Tells Claude to stop at the usage limits you choose."
+    }
+  ]
+}
