@@ -1,5 +1,5 @@
 ---
-name: limit-stop
+name: switch
 description: Switch the usage limit stop on or off for this project, or say what counts. Use when the user types /limit-stop, "limit stop on" or "limit stop off".
 argument-hint: "[on|off|off all]"
 ---

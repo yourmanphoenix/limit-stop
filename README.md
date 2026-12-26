@@ -19,7 +19,7 @@ In a Claude Code terminal session:
 - `/limit-stop off all`: nothing counts.
 - `/limit-stop`: says what counts right now.
 
-It counts for the project you are in and takes effect right away. Where an app does not run plug-in code, the same command is there as a skill, and Claude switches it for you.
+It counts for the project you are in and takes effect right away. Where an app does not run plug-in code, use the skill `/limit-stop:switch` with the same words, and Claude switches it for you.
 
 By hand: an empty file named `.limit-stop-on` in the project's folder means on, no such file means off. While an empty file named `.limit-stop-5h-off` is there too, the 5-hour stop is lifted. The folder is the one the Claude session was started in, or in a claude.ai project the shared folder `/mnt/project-files/`. Files in a parent folder do not count.
 
