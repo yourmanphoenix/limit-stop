@@ -2,6 +2,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 // Off by default. The plug-in runs only in a project whose folder holds this file.
 const SWITCH_FILE = '.limit-stop-on'
+// While this file is there too, only the weekly limit counts.
+const FIVE_HOUR_OFF_FILE = '.limit-stop-5h-off'
 // Where a cloud thread finds the folder of the project it belongs to.
 const CLOUD_PROJECT = '/mnt/project-files'
 
@@ -84,36 +86,51 @@ async function readSettings($: EngineInterface): Promise<Settings> {
   return DEFAULTS
 }
 
-function describe(s: Settings): string {
+function describe(s: Settings, isFiveHourOff: boolean): string {
   const night = s.nightFrom === undefined ? '' : ` except from ${s.nightFrom}:00 to ${s.nightTo}:00 (${s.timeZone})`
-  const week = s.weeklyShare ? ', and at one seventh of the weekly limit per day' : ''
-
-  return `It stops at ${s.stopAt}% of the 5-hour limit${night}${week}.`
-}
-
-async function isSwitchedOn($: EngineInterface): Promise<boolean> {
-  for (const file of await projectFiles($, SWITCH_FILE)) {
-    if (await $.fs.exists(file)) return true
+  const week = 'at one seventh of the weekly limit per day'
+  if (isFiveHourOff) {
+    return s.weeklyShare ? `Limit stop is off for the 5-hour limit. It still stops ${week}.` : 'Limit stop is off for this project.'
   }
 
-  return false
+  return `Limit stop is on for this project. It stops at ${s.stopAt}% of the 5-hour limit${night}${s.weeklyShare ? `, and ${week}` : ''}.`
 }
 
-async function setSwitch($: EngineInterface, isOn: boolean): Promise<void> {
-  if (isOn) {
-    const isCloud = await $.fs.exists(CLOUD_PROJECT)
-    const folder = isCloud ? CLOUD_PROJECT : await $.session.root()
-    await $.fs.write(`${folder}/${SWITCH_FILE}`, '')
-    return
+async function findFile($: EngineInterface, name: string): Promise<string | undefined> {
+  for (const file of await projectFiles($, name)) {
+    if (await $.fs.exists(file)) return file
   }
 
-  for (const file of await projectFiles($, SWITCH_FILE)) {
+  return undefined
+}
+
+async function removeAll($: EngineInterface, name: string): Promise<void> {
+  for (const file of await projectFiles($, name)) {
     if (await $.fs.exists(file)) await $.fs.remove(file)
   }
 }
 
+async function create($: EngineInterface, name: string): Promise<void> {
+  const isCloud = await $.fs.exists(CLOUD_PROJECT)
+  const folder = isCloud ? CLOUD_PROJECT : await $.session.root()
+  await $.fs.write(`${folder}/${name}`, '')
+}
+
+async function setSwitch($: EngineInterface, word: string): Promise<void> {
+  if (word === 'on') {
+    await create($, SWITCH_FILE)
+    await removeAll($, FIVE_HOUR_OFF_FILE)
+  } else if (word === 'off all') {
+    await removeAll($, SWITCH_FILE)
+    await removeAll($, FIVE_HOUR_OFF_FILE)
+  } else if ((await findFile($, SWITCH_FILE)) !== undefined) {
+    await create($, FIVE_HOUR_OFF_FILE)
+  }
+}
+
 async function notice($: EngineInterface): Promise<string | undefined> {
-  if (!(await isSwitchedOn($))) return undefined
+  if ((await findFile($, SWITCH_FILE)) === undefined) return undefined
+  const isFiveHourOff = (await findFile($, FIVE_HOUR_OFF_FILE)) !== undefined
 
   const { rateLimits } = await $.session.usage()
   const now = await $.clock.now()
@@ -135,7 +152,7 @@ async function notice($: EngineInterface): Promise<string | undefined> {
     const resetsAt = w.resetsAt === undefined ? NaN : Date.parse(w.resetsAt)
     if (resetsAt <= now) continue
 
-    if (w.kind === 'five_hour' && !isNight && w.percentUsed >= stopAt) {
+    if (w.kind === 'five_hour' && !isFiveHourOff && !isNight && w.percentUsed >= stopAt) {
       reasons.push(`${w.percentUsed}% of the 5-hour limit is used (stop at ${stopAt}%)`)
       resumeAt = Math.max(resumeAt, Math.min(resetsAt || Infinity, nightAt))
     }
@@ -195,27 +212,28 @@ export const register: Register = on => {
     await $.command.register({
       name: 'limit-stop',
       description: 'Switch the usage limit stop on or off for this project',
-      argumentHint: '[on|off]',
+      argumentHint: '[on|off|off all]',
     })
 
     return next(e)
   })
 
   on('command.run', { command: 'limit-stop' }, async ($, e) => {
-    const word = e.args.trim().toLowerCase()
-    if (word === 'on' || word === 'off') {
+    const word = e.args.trim().toLowerCase().replace(/\s+/g, ' ')
+    const isKnown = word === 'on' || word === 'off' || word === 'off all'
+    if (isKnown) {
       try {
-        await setSwitch($, word === 'on')
+        await setSwitch($, word)
       } catch {
         return { text: 'The limit stop could not be switched. Nothing may have changed.' }
       }
     }
 
-    const state = (await isSwitchedOn($)) ? 'on' : 'off'
-    const hint = word === 'on' || word === 'off' ? '' : ' Use /limit-stop on or /limit-stop off.'
+    const isOn = (await findFile($, SWITCH_FILE)) !== undefined
+    const isFiveHourOff = (await findFile($, FIVE_HOUR_OFF_FILE)) !== undefined
+    const state = isOn ? describe(await readSettings($), isFiveHourOff) : 'Limit stop is off for this project.'
+    const hint = isKnown ? '' : ' Use /limit-stop on, /limit-stop off (5-hour limit only) or /limit-stop off all.'
 
-    const rules = state === 'on' ? ` ${describe(await readSettings($))}` : ''
-
-    return { text: `Limit stop is ${state} for this project.${rules}${hint}` }
+    return { text: `${state}${hint}` }
   })
 }

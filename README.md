@@ -14,9 +14,14 @@ In a Claude Code terminal session:
 
 ## Switch it on or off
 
-Type `/limit-stop on` or `/limit-stop off`. It counts for the project you are in and takes effect right away. `/limit-stop` alone says whether it is on and at which points it stops. Where an app does not run plug-in code, the same command is there as a skill, and Claude switches it for you.
+- `/limit-stop on`: both limits count.
+- `/limit-stop off`: only the 5-hour stop is lifted. The weekly one still counts.
+- `/limit-stop off all`: nothing counts.
+- `/limit-stop`: says what counts right now.
 
-By hand: an empty file named `.limit-stop-on` in the project's folder means on, no such file means off. The folder is the one the Claude session was started in, or in a claude.ai project the shared folder `/mnt/project-files/`. A switch in a parent folder does not count.
+It counts for the project you are in and takes effect right away. Where an app does not run plug-in code, the same command is there as a skill, and Claude switches it for you.
+
+By hand: an empty file named `.limit-stop-on` in the project's folder means on, no such file means off. While an empty file named `.limit-stop-5h-off` is there too, the 5-hour stop is lifted. The folder is the one the Claude session was started in, or in a claude.ai project the shared folder `/mnt/project-files/`. Files in a parent folder do not count.
 
 ## When it stops
 
@@ -47,7 +52,7 @@ A value that makes no sense is ignored and its default counts.
 
 ## Privacy
 
-It uses the usage numbers that Claude Code itself reports. It has no network access, collects nothing, and touches only the two files named above.
+It uses the usage numbers that Claude Code itself reports. It has no network access, collects nothing, and touches only the three files named above.
 
 ## Contact
 

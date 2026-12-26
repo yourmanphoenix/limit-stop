@@ -129,15 +129,42 @@ const disk = (on: any, files: string[]) => {
 }
 const CLOUD = '/mnt/project-files/.limit-stop-on'
 const RULES = 'It stops at 50% of the 5-hour limit, and at one seventh of the weekly limit per day.'
+const HINT = 'Use /limit-stop on, /limit-stop off (5-hour limit only) or /limit-stop off all.'
 const half = async ($: any, args: string) =>
   (await $.command.run({ command: 'limit-stop', args })).text
 
-test('/limit-stop on, then off, in a cloud project', async ($, on) => {
+const FIVE_OFF = '/mnt/project-files/.limit-stop-5h-off'
+const WEEKLY_ONLY = 'Limit stop is off for the 5-hour limit. It still stops at one seventh of the weekly limit per day.'
+
+test('/limit-stop on, off, on: off lifts only the 5-hour stop', async ($, on) => {
   const files = disk(on, ['/mnt/project-files'])
   expect(await half($, 'on')).toEqual(`Limit stop is on for this project. ${RULES}`)
   expect(files).toEqual(['/mnt/project-files', CLOUD])
-  expect(await half($, ' OFF ')).toEqual('Limit stop is off for this project.')
+  expect(await half($, ' OFF ')).toEqual(WEEKLY_ONLY)
+  expect(files).toEqual(['/mnt/project-files', CLOUD, FIVE_OFF])
+  expect(await half($, '')).toEqual(`${WEEKLY_ONLY} ${HINT}`)
+  await half($, 'on')
+  expect(files.includes(FIVE_OFF)).toEqual(false)
+  expect(files.includes(CLOUD)).toEqual(true)
+})
+test('/limit-stop off all: everything off', async ($, on) => {
+  const files = disk(on, ['/mnt/project-files', CLOUD, FIVE_OFF])
+  expect(await half($, 'off  all')).toEqual('Limit stop is off for this project.')
   expect(files).toEqual(['/mnt/project-files'])
+})
+test('/limit-stop off where it was never on: stays off, the weekly stop too', async ($, on) => {
+  const files = disk(on, ['/mnt/project-files'])
+  expect(await half($, 'off')).toEqual('Limit stop is off for this project.')
+  expect(files).toEqual(['/mnt/project-files'])
+})
+test('5-hour stop off: silent at 100% of the 5-hour limit', async ($, on) => {
+  setup(on, 100, 10, 1, undefined, undefined, [CLOUD, FIVE_OFF])
+  expect((await call($)).length).toEqual(0)
+})
+test('5-hour stop off: the weekly limit still stops, alone', async ($, on) => {
+  setup(on, 100, 20, 1, undefined, undefined, [CLOUD, FIVE_OFF])
+  const text = (await call($))[0] ?? ''
+  expect([text.includes('weekly'), text.includes('5-hour')]).toEqual([true, false])
 })
 test('/limit-stop on, on a computer: only the folder the session started in', async ($, on) => {
   const files = disk(on, [])
@@ -147,7 +174,7 @@ test('/limit-stop on, on a computer: only the folder the session started in', as
 test('/limit-stop with nothing or another word changes nothing', async ($, on) => {
   const files = disk(on, ['/mnt/project-files', CLOUD])
   for (const args of ['', 'offf']) {
-    expect(await half($, args)).toEqual(`Limit stop is on for this project. ${RULES} Use /limit-stop on or /limit-stop off.`)
+    expect(await half($, args)).toEqual(`Limit stop is on for this project. ${RULES} ${HINT}`)
   }
   expect(files).toEqual(['/mnt/project-files', CLOUD])
 })

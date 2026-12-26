@@ -1,7 +1,7 @@
 {
   "name": "limit-stop",
-  "version": "0.9.0",
-  "description": "Off by default. In projects where you switch it on, tells Claude to save its work and stop at half of the 5-hour usage limit, or once the day's seventh of the weekly limit is used. /limit-stop on and /limit-stop off switch it.",
+  "version": "0.10.0",
+  "description": "Off by default. In projects where you switch it on, tells Claude to save its work and stop at half of the 5-hour usage limit, or once the day's seventh of the weekly limit is used. /limit-stop on switches it on, /limit-stop off lifts the 5-hour stop.",
   "author": {
     "name": "Phoenix",
     "email": "yourmanphoenix@gmail.com"
