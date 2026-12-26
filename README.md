@@ -14,7 +14,7 @@ In a Claude Code terminal session:
 
 ## Switch it on or off
 
-Type `/limit-stop on` or `/limit-stop off`. It counts for the project you are in and takes effect right away. `/limit-stop` alone says whether it is on and at which points it stops.
+Type `/limit-stop on` or `/limit-stop off`. It counts for the project you are in and takes effect right away. `/limit-stop` alone says whether it is on and at which points it stops. Where an app does not run plug-in code, the same command is there as a skill, and Claude switches it for you.
 
 By hand: an empty file named `.limit-stop-on` in the project's folder means on, no such file means off. The folder is the one the Claude session was started in, or in a claude.ai project the shared folder `/mnt/project-files/`. A switch in a parent folder does not count.
 
